@@ -73,7 +73,6 @@ import java.util.Date
 
 private val ContentMaxWidth = 560.dp
 private val HorizontalPadding = 24.dp
-private val IconSize = 48.dp
 private val ButtonHeight = 56.dp
 
 @Composable
@@ -535,15 +534,6 @@ private fun SystemUpdateTopBar(
                 contentDescription = stringResource(R.string.action_back),
             )
         }
-
-        Icon(
-            imageVector = SystemUpdateIcon,
-            contentDescription = null,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(IconSize),
-            tint = MaterialTheme.colorScheme.primary,
-        )
 
         Box(modifier = Modifier.align(Alignment.CenterEnd)) {
             FilledTonalIconButton(

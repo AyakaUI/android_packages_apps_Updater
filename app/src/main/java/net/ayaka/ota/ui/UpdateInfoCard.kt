@@ -7,6 +7,8 @@ package net.ayaka.ota.ui
 
 import android.content.Context
 import android.os.Build
+import android.text.format.DateFormat
+import java.util.Date
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -41,7 +44,6 @@ import net.ayaka.ota.deviceinfo.DeviceInfoUtils
 @Composable
 fun UpdateInfoCard(
     update: Update,
-    changelogDescription: String = "",
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -113,19 +115,18 @@ fun UpdateInfoCard(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
+                val buildDate = remember(update.timestamp) {
+                    if (update.timestamp > 0L) {
+                        DateFormat.getLongDateFormat(context).format(Date(update.timestamp * 1000L))
+                    } else {
+                        context.getString(R.string.version_unknown)
+                    }
+                }
                 Text(
-                    text = "Android ${Build.VERSION.RELEASE} • ${Build.VERSION.SECURITY_PATCH}",
+                    text = "Android ${Build.VERSION.RELEASE} • $buildDate",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (changelogDescription.isNotBlank()) {
-                    Text(
-                        text = changelogDescription,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                    )
-                }
             }
         }
     }

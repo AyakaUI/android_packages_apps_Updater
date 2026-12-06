@@ -53,11 +53,17 @@ fun ChangelogCard(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(true) }
+    var olderExpanded by remember { mutableStateOf(false) }
+    var latestExpanded by remember { mutableStateOf(false) }
 
     val entries = when (val state = changelogState) {
         is ChangelogState.Loaded -> ChangelogParser.parse(state.markdown)
         else -> emptyList()
     }
+    val latestEntry = entries.firstOrNull()
+    val olderEntries = entries.drop(1)
+    val latestIsLong = (latestEntry?.body?.length ?: 0) > 420 ||
+        (latestEntry?.body?.lines()?.size ?: 0) > 5
 
     Column(modifier = modifier) {
         Row(
@@ -100,84 +106,104 @@ fun ChangelogCard(
             enter = expandVertically(expandFrom = Alignment.Top),
             exit = fadeOut(),
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            ) {
-                when (changelogState) {
-                    ChangelogState.Loading -> {
-                        val context = LocalContext.current
-                        Text(
-                            text = context.getString(R.string.changelog_loading),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(CardPadding),
-                        )
-                    }
-                    ChangelogState.Error -> {
-                        val context = LocalContext.current
-                        Column(modifier = Modifier.padding(CardPadding)) {
-                            Text(
-                                text = context.getString(R.string.changelog_error),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = context.getString(R.string.changelog_retry),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.clickable(onClick = onRetry),
-                            )
-                        }
-                    }
-                    is ChangelogState.Loaded -> {
-                        if (entries.isEmpty()) {
-                            val context = LocalContext.current
-                            Text(
-                                text = context.getString(R.string.changelog_empty),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(CardPadding),
-                            )
-                        } else {
-                            Column(modifier = Modifier.fillMaxWidth().padding(CardPadding)) {
-                                entries.forEachIndexed { index, entry ->
-                                    ChangelogEntryRow(entry = entry)
-                                    if (index != entries.lastIndex) {
-                                        Spacer(modifier = Modifier.height(ItemSpacing))
-                                        Spacer(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(start = 28.dp)
-                                                .height(1.dp)
-                                                .background(MaterialTheme.colorScheme.outlineVariant),
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    shape = MaterialTheme.shapes.extraLarge,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(CardPadding)) {
+                        when (changelogState) {
+                            ChangelogState.Loading, ChangelogState.Idle -> {
+                                val context = LocalContext.current
+                                Text(
+                                    text = context.getString(R.string.changelog_loading),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            ChangelogState.Error -> {
+                                val context = LocalContext.current
+                                Text(
+                                    text = context.getString(R.string.changelog_error),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = context.getString(R.string.changelog_retry),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.clickable(onClick = onRetry),
+                                )
+                            }
+                            is ChangelogState.Loaded -> {
+                                if (latestEntry == null) {
+                                    val context = LocalContext.current
+                                    Text(
+                                        text = context.getString(R.string.changelog_empty),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                } else {
+                                    ChangelogEntryRow(
+                                        entry = latestEntry,
+                                        bodyOverride = if (latestIsLong && !latestExpanded) {
+                                            latestEntry.body.lines().take(4).joinToString("\n").trimEnd() + "…"
+                                        } else {
+                                            latestEntry.body
+                                        },
+                                    )
+                                    if (latestIsLong) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            text = if (latestExpanded) "Show less" else "Show more",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.clickable { latestExpanded = !latestExpanded },
                                         )
-                                        Spacer(modifier = Modifier.height(ItemSpacing))
+                                    }
+                                    if (olderEntries.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                            modifier = Modifier.fillMaxWidth().height(1.dp),
+                                        ) {}
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        Text(
+                                            text = if (olderExpanded) "Hide older changelog" else "View older changelog (${olderEntries.size})",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.clickable { olderExpanded = !olderExpanded },
+                                        )
+                                        AnimatedVisibility(visible = olderExpanded, enter = expandVertically()) {
+                                            Column(modifier = Modifier.padding(top = 16.dp)) {
+                                                olderEntries.forEachIndexed { index, entry ->
+                                                    ChangelogEntryRow(entry = entry)
+                                                    if (index != olderEntries.lastIndex) {
+                                                        Spacer(modifier = Modifier.height(ItemSpacing))
+                                                        Surface(
+                                                            color = MaterialTheme.colorScheme.outlineVariant,
+                                                            modifier = Modifier.fillMaxWidth().height(1.dp),
+                                                        ) {}
+                                                        Spacer(modifier = Modifier.height(ItemSpacing))
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                    ChangelogState.Idle -> {
-                        val context = LocalContext.current
-                        Text(
-                            text = context.getString(R.string.changelog_loading),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(CardPadding),
-                        )
-                    }
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(onClick = onOpenRepository),
+                        .clickable(onClick = onOpenRepository)
+                        .padding(horizontal = 4.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val context = LocalContext.current
@@ -185,7 +211,6 @@ fun ChangelogCard(
                         text = "${context.getString(R.string.changelog_source, "AyakaUI", "official_devices")} • ${context.getString(R.string.changelog_open_repository)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(vertical = 12.dp),
                     )
                 }
             }
@@ -194,7 +219,7 @@ fun ChangelogCard(
 }
 
 @Composable
-private fun ChangelogEntryRow(entry: ChangelogEntry) {
+private fun ChangelogEntryRow(entry: ChangelogEntry, bodyOverride: String = entry.body) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
@@ -226,9 +251,9 @@ private fun ChangelogEntryRow(entry: ChangelogEntry) {
                     )
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             )
-            if (entry.body.isNotEmpty()) {
+            if (bodyOverride.isNotEmpty()) {
                 MarkdownText(
-                    markdown = entry.body,
+                    markdown = bodyOverride,
                     modifier = Modifier.padding(top = 8.dp, end = CardPadding),
                 )
             }
