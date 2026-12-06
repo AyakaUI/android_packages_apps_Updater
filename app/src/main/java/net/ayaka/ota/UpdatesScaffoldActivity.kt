@@ -19,7 +19,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.viewmodel.compose.viewModels
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.android.settingslib.spa.framework.compose.LocalNavController
@@ -128,8 +127,6 @@ private fun UpdatesScaffoldContent(
     val streamUpdatesEnabled by userPreferencesRepository.streamUpdatesFlow.collectAsState(
         initial = true,
     )
-    val viewModel = viewModels<UpdatesViewModel>()
-
     // Room only keeps persistent statuses; use the controller's live ones.
     val liveUpdates = remember(uiState.updates, updaterController, controllerStateVersion) {
         val controller = updaterController ?: return@remember uiState.updates
