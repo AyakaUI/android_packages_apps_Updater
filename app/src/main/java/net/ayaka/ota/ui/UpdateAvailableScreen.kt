@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,7 @@ fun UpdateAvailableScreen(
     onOpenRepository: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
 
     // A tela pode ser aberta diretamente com o estado Idle; nesse caso, solicite
     // o changelog aqui para não deixar apenas o rodapé "Source" visível.
