@@ -8,7 +8,9 @@
 package net.ayaka.ota.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +27,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -49,17 +53,50 @@ fun InstallProgressScreen(
     ) {
         Spacer(modifier = Modifier.height(18.dp))
 
-        Image(
-            painter = painterResource(R.drawable.ayakaui_banner),
-            contentDescription = stringResource(R.string.brand_name),
-            contentScale = ContentScale.Crop,
+        val screenBackground = MaterialTheme.colorScheme.surfaceContainer
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(230.dp)
-                .clip(RoundedCornerShape(28.dp)),
-        )
+                .height(286.dp),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ayakaui_banner),
+                contentDescription = stringResource(R.string.brand_name),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.Center,
+                modifier = Modifier.fillMaxSize(),
+            )
+            // Blend the artwork into the app surface instead of showing a separate image tile.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.Transparent,
+                                0.52f to Color.Transparent,
+                                1.0f to screenBackground,
+                            ),
+                        ),
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            colorStops = arrayOf(
+                                0.0f to screenBackground.copy(alpha = 0.72f),
+                                0.16f to Color.Transparent,
+                                0.84f to Color.Transparent,
+                                1.0f to screenBackground.copy(alpha = 0.72f),
+                            ),
+                        ),
+                    ),
+            )
+        }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(2.dp))
 
         Text(
             text = stringResource(R.string.ayaka_installing_title),
@@ -135,13 +172,29 @@ fun InstallProgressScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(modifier = Modifier.height(5.dp))
-                        Text(
-                            text = listOf(item.buildVersion, item.androidUpdateInfo)
-                                .filter { it.isNotBlank() }
-                                .joinToString(" • "),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            val version = item.buildVersion
+                                .removePrefix(stringResource(R.string.brand_name))
+                                .trim()
+                                .removePrefix("v")
+                            Text(
+                                text = "v$version",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            if (item.androidUpdateInfo.isNotBlank()) {
+                                Text(
+                                    text = "• ${item.androidUpdateInfo}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            InstallNewUpdateBadge()
+                        }
                     }
                 }
 
@@ -158,4 +211,19 @@ fun InstallProgressScreen(
             }
         }
     }
+}
+
+@Composable
+private fun InstallNewUpdateBadge() {
+    Text(
+        text = stringResource(R.string.update_new),
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier
+            .background(
+                MaterialTheme.colorScheme.primaryContainer,
+                RoundedCornerShape(50),
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
 }

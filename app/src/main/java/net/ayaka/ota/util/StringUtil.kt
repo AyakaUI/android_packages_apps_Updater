@@ -10,7 +10,6 @@ import android.icu.text.DateFormat
 import android.icu.util.TimeZone
 import java.time.Instant
 import java.time.LocalDate
-import java.time.Year
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -38,13 +37,7 @@ object StringUtil {
     @JvmStatic
     fun formatBuildDate(context: Context, unixTimestamp: Long): String {
         val instant = Instant.ofEpochSecond(unixTimestamp)
-        val skeleton = if (instant.atZone(ZoneOffset.UTC).year == Year.now(ZoneOffset.UTC).value) {
-            "MMMd"
-        } else {
-            "yMMMd"
-        }
-
-        return DateFormat.getInstanceForSkeleton(skeleton, getCurrentLocale(context))
+        return DateFormat.getInstanceForSkeleton("yMMMMd", getCurrentLocale(context))
             .apply { timeZone = TimeZone.getTimeZone("UTC") }
             .format(Date.from(instant))
     }
