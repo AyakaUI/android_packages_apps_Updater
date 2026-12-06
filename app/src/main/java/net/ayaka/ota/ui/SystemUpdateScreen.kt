@@ -101,8 +101,8 @@ fun SystemUpdateScreen(
     val isUpdateAvailableIdle = updateItem != null && updateItem.progress == null
 
     val context = LocalContext.current
+    val repoUrl = context.getString(R.string.changelog_repository_url)
     val onOpenRepository = {
-        val repoUrl = stringResource(R.string.changelog_repository_url)
         if (repoUrl.isNotBlank()) {
             context.startActivity(Intent(Intent.ACTION_VIEW, repoUrl.toUri()))
         }
@@ -298,18 +298,17 @@ private fun DownloadDecisionButtons(
             modifier = Modifier
                 .widthIn(max = ContentMaxWidth)
                 .fillMaxWidth()
-                .height(ButtonHeight),
-            shape = RoundedCornerShape(ButtonHeight / 2),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-            modifier = Modifier
+                .height(ButtonHeight)
                 .border(
                     width = 1.5.dp,
                     color = MaterialTheme.colorScheme.primary,
                     shape = RoundedCornerShape(ButtonHeight / 2),
                 ),
+            shape = RoundedCornerShape(ButtonHeight / 2),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
         ) {
             Text(
                 text = stringResource(R.string.action_later),

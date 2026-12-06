@@ -23,7 +23,7 @@ private val DarkSurfaceContainer = Color(0xFF171820)
 private val DarkSurfaceContainerHigh = Color(0xFF1E1F29)
 private val DarkSurfaceContainerHighest = Color(0xFF262733)
 
-private val AyakaPrimary = Color(0xFFC79BFF) // lavanda
+private val AyakaPrimary = Color(0xFFC79BFF)
 private val AyakaPrimaryContainer = Color(0xFF4A3A8C)
 private val AyakaOnPrimary = Color(0xFF1A0A33)
 

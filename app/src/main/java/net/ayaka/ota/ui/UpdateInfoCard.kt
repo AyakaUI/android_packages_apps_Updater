@@ -7,6 +7,9 @@ package net.ayaka.ota.ui
 
 import android.content.Context
 import android.os.Build
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import net.ayaka.ota.R
 import net.ayaka.ota.data.Update
@@ -65,7 +70,7 @@ fun UpdateInfoCard(
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.brand_name),
+                            text = context.getString(R.string.brand_name),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -119,7 +124,7 @@ fun UpdateInfoCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = stringResource(R.string.update_for_device, DeviceInfoUtils.device),
+                        text = context.getString(R.string.update_for_device, DeviceInfoUtils.device),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -145,8 +150,9 @@ private fun formatShortFileSize(context: Context, size: Long): String {
 
 @Composable
 private fun NewUpdateBadge() {
+    val context = LocalContext.current
     Text(
-        text = stringResource(R.string.update_new),
+        text = context.getString(R.string.update_new),
         style = MaterialTheme.typography.labelSmall.copy(
             fontWeight = androidx.compose.ui.text.FontWeight.Bold,
         ),
@@ -154,7 +160,7 @@ private fun NewUpdateBadge() {
         modifier = Modifier
             .padding(vertical = 2.dp, horizontal = 6.dp)
             .background(
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f),
+                color = MaterialTheme.colorScheme.primaryContainer,
                 shape = RoundedCornerShape(10.dp),
             ),
     )

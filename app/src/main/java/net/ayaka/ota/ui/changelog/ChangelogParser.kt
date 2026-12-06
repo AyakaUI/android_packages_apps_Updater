@@ -7,7 +7,6 @@ package net.ayaka.ota.ui.changelog
 
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
 
 data class ChangelogEntry(
     val dateMillis: Long,
@@ -15,19 +14,6 @@ data class ChangelogEntry(
     val body: String,
 )
 
-/**
- * Faz o parse de um changelog em Markdown organizado por seções datadas.
- *
- * Formato esperado:
- * # 2-Dec-2026
- * - item um
- * - item dois
- *
- * # 20-Nov-2026
- * - outro item
- *
- * As entradas são retornadas ordenadas da mais recente para a mais antiga.
- */
 object ChangelogParser {
 
     private val MONTHS = mapOf(
@@ -87,8 +73,6 @@ object ChangelogParser {
 
     private fun formatDateEn(date: LocalDate): String =
         "${date.dayOfMonth} ${MONTH_EN[date.monthValue]!!}, ${date.year}"
-
-    companion object {
-        private const val HEADER_PREFIX = "# "
-    }
 }
+
+private fun String.parseEntries(): List<ChangelogEntry> = ChangelogParser.parse(this)

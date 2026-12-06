@@ -7,7 +7,10 @@ package net.ayaka.ota.ui.changelog
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +28,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,8 +36,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.FontWeight
 import androidx.compose.ui.unit.dp
 import net.ayaka.ota.R
@@ -74,8 +80,9 @@ fun ChangelogCard(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.width(8.dp))
+            val context = LocalContext.current
             Text(
-                text = stringResource(R.string.changelog_title),
+                text = context.getString(R.string.changelog_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -103,7 +110,7 @@ fun ChangelogCard(
         AnimatedVisibility(
             visible = expanded,
             enter = expandVertically(expandFrom = Alignment.Top),
-            exit = expandVertically(collapseTo = Alignment.Top),
+            exit = fadeOut(),
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -112,23 +119,25 @@ fun ChangelogCard(
             ) {
                 when (changelogState) {
                     ChangelogState.Loading -> {
+                        val context = LocalContext.current
                         Text(
-                            text = stringResource(R.string.changelog_loading),
+                            text = context.getString(R.string.changelog_loading),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(CardPadding),
                         )
                     }
                     ChangelogState.Error -> {
+                        val context = LocalContext.current
                         Column(modifier = Modifier.padding(CardPadding)) {
                             Text(
-                                text = stringResource(R.string.changelog_error),
+                                text = context.getString(R.string.changelog_error),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.error,
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = stringResource(R.string.changelog_retry),
+                                text = context.getString(R.string.changelog_retry),
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.Medium,
                                 ),
@@ -139,8 +148,9 @@ fun ChangelogCard(
                     }
                     is ChangelogState.Loaded -> {
                         if (entries.isEmpty()) {
+                            val context = LocalContext.current
                             Text(
-                                text = stringResource(R.string.changelog_empty),
+                                text = context.getString(R.string.changelog_empty),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(CardPadding),
@@ -177,14 +187,15 @@ fun ChangelogCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Link,
-                        contentDescription = stringResource(R.string.changelog_open_repository),
+                        imageVector = Icons.Default.OpenInNew,
+                        contentDescription = null,
                         modifier = Modifier.size(IconSize),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(modifier = Modifier.width(6.dp))
+                    val context = LocalContext.current
                     Text(
-                        text = stringResource(R.string.changelog_source, "AyakaUI", "official_devices"),
+                        text = context.getString(R.string.changelog_source, "AyakaUI", "official_devices"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -213,12 +224,13 @@ private fun ChangelogEntryRow(entry: ChangelogEntry) {
                 contentDescription = null,
                 modifier = Modifier
                     .size(10.dp)
-                    .clip(CircleShape),
+                                                .clip(CircleShape),
                 tint = MaterialTheme.colorScheme.primary,
             )
         }
 
         Column(modifier = Modifier.weight(1f)) {
+            val context = LocalContext.current
             Text(
                 text = entry.displayDate,
                 style = MaterialTheme.typography.bodyMedium,
@@ -239,5 +251,3 @@ private fun ChangelogEntryRow(entry: ChangelogEntry) {
         }
     }
 }
-
-private fun String.parseEntries(): List<ChangelogEntry> = ChangelogParser.parse(this)
