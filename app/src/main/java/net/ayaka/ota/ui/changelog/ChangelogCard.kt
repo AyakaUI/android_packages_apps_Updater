@@ -10,7 +10,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,16 +19,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
-import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import net.ayaka.ota.R
 import net.ayaka.ota.data.ChangelogState
@@ -50,7 +46,6 @@ import net.ayaka.ota.ui.MarkdownText
 private val CardPadding = 16.dp
 private val ItemSpacing = 12.dp
 private val IconSize = 20.dp
-private val AvatarSize = 28.dp
 
 @Composable
 fun ChangelogCard(
@@ -92,12 +87,7 @@ fun ChangelogCard(
                 text = deviceCodename,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .padding(vertical = 4.dp, horizontal = 8.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(14.dp),
-                    ),
+                modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
@@ -139,9 +129,7 @@ fun ChangelogCard(
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = context.getString(R.string.changelog_retry),
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = FontWeight.Medium,
-                                ),
+                                style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.clickable(onClick = onRetry),
                             )
@@ -187,21 +175,14 @@ fun ChangelogCard(
                         .clickable(onClick = onOpenRepository),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Link,
-                        contentDescription = null,
-                        modifier = Modifier.size(IconSize),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
                     val context = LocalContext.current
                     Text(
-                        text = context.getString(R.string.changelog_source, "AyakaUI", "official_devices"),
+                        text = "${context.getString(R.string.changelog_source, "AyakaUI", "official_devices")} • ${context.getString(R.string.changelog_open_repository)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(vertical = 12.dp),
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }
@@ -215,19 +196,28 @@ private fun ChangelogEntryRow(entry: ChangelogEntry) {
     ) {
         Column(
             modifier = Modifier
-                .width(AvatarSize)
-                .height(AvatarSize)
+                .width(28.dp)
+                .height(28.dp)
                 .padding(top = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
-                imageVector = Icons.Default.Circle,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape),
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.size(10.dp),
+            ) {
+                Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.List,
+                        contentDescription = null,
+                        modifier = Modifier.size(7.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
         }
 
         Column(modifier = Modifier.weight(1f)) {
@@ -239,7 +229,7 @@ private fun ChangelogEntryRow(entry: ChangelogEntry) {
                 modifier = Modifier
                     .padding(vertical = 4.dp, horizontal = 8.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f),
+                        color = MaterialTheme.colorScheme.primaryContainer,
                         shape = RoundedCornerShape(12.dp),
                     ),
             )

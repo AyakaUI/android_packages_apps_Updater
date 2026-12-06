@@ -78,6 +78,7 @@ abstract class UpdatesScaffoldActivity : ComponentActivity() {
                             )
                         },
                         onControllerStateChanged = { notifyControllerStateChanged() },
+                        viewModel = viewModel,
                     )
                     if (importDialogVisible) {
                         ProgressDialog(
@@ -114,6 +115,7 @@ private fun UpdatesScaffoldContent(
     onLocalUpdateClick: () -> Unit,
     onPreferencesClick: () -> Unit,
     onControllerStateChanged: () -> Unit,
+    viewModel: UpdatesViewModel,
 ) {
     val context = LocalContext.current
     val activity = context as UpdatesScaffoldActivity
@@ -127,6 +129,7 @@ private fun UpdatesScaffoldContent(
     val streamUpdatesEnabled by userPreferencesRepository.streamUpdatesFlow.collectAsState(
         initial = true,
     )
+
     // Room only keeps persistent statuses; use the controller's live ones.
     val liveUpdates = remember(uiState.updates, updaterController, controllerStateVersion) {
         val controller = updaterController ?: return@remember uiState.updates

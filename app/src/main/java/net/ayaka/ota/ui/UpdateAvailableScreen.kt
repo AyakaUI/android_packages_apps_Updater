@@ -28,13 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.FontWeight
 import androidx.compose.ui.unit.dp
 import net.ayaka.ota.R
 import net.ayaka.ota.data.ChangelogState
 import net.ayaka.ota.data.Update
 import net.ayaka.ota.deviceinfo.DeviceInfoUtils
-import net.ayaka.ota.ui.changelog.ChangelogCard
 import net.ayaka.ota.ui.changelog.ChangelogParser
 
 private val HeaderIconSize = 80.dp
@@ -94,7 +93,7 @@ fun UpdateAvailableScreen(
 
         Text(
             text = context.getString(R.string.ayaka_update_available_title),
-            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
 
