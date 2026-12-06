@@ -62,7 +62,7 @@ fun ChangelogCard(
     var expanded by remember { mutableStateOf(true) }
 
     val entries = when (val state = changelogState) {
-        is ChangelogState.Loaded -> state.markdown.parseEntries()
+        is ChangelogState.Loaded -> ChangelogParser.parse(state.markdown)
         else -> emptyList()
     }
 
@@ -187,7 +187,7 @@ fun ChangelogCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.OpenInNew,
+                        imageVector = Icons.Default.Link,
                         contentDescription = null,
                         modifier = Modifier.size(IconSize),
                         tint = MaterialTheme.colorScheme.primary,
@@ -224,7 +224,7 @@ private fun ChangelogEntryRow(entry: ChangelogEntry) {
                 contentDescription = null,
                 modifier = Modifier
                     .size(10.dp)
-                                                .clip(CircleShape),
+                    .clip(CircleShape),
                 tint = MaterialTheme.colorScheme.primary,
             )
         }

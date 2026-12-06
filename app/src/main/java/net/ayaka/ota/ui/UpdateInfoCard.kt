@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.FontWeight
 import androidx.compose.ui.unit.dp
 import net.ayaka.ota.R
 import net.ayaka.ota.data.Update
@@ -82,7 +83,7 @@ fun UpdateInfoCard(
                             Text(
                                 text = "v$version",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = androidx.compose.ui.text.FontWeight.Bold,
+                                    fontWeight = FontWeight.Bold,
                                 ),
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -154,7 +155,7 @@ private fun NewUpdateBadge() {
     Text(
         text = context.getString(R.string.update_new),
         style = MaterialTheme.typography.labelSmall.copy(
-            fontWeight = androidx.compose.ui.text.FontWeight.Bold,
+            fontWeight = FontWeight.Bold,
         ),
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
