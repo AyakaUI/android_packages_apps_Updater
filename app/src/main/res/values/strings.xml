@@ -148,6 +148,9 @@
     <string name="header_android_version">Android <xliff:g id="version" example="16">%1$s</xliff:g></string>
 
     <!-- Banner -->
+    <string name="ayaka_installing_title">Installing update…</string>
+    <string name="ayaka_installing_description">Please wait while the update is being installed.</string>
+    <string name="ayaka_installing_status">Preparing update…</string>
     <string name="brand_name" translatable="false">AyakaUI</string>
     <string name="header_build_version" translatable="false">AyakaUI <xliff:g id="version" example="17.0">%1$s</xliff:g></string>
     <string name="build_date">Build date</string>

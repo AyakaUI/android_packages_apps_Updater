@@ -98,6 +98,14 @@ fun SystemUpdateScreen(
     // The bottom bar only offers a check while no update is displayed.
     val showCheckButton = !isBusy && updateItem == null
     val isUpdateAvailableIdle = updateItem != null && updateItem.progress == null
+    val isInstallInProgress = updateItem?.let { item ->
+        item.progress != null && item.actions.primary.type in setOf(
+            UpdateActionType.PAUSE_INSTALL,
+            UpdateActionType.RESUME_INSTALL,
+            UpdateActionType.CANCEL_INSTALL,
+            UpdateActionType.REBOOT,
+        )
+    } == true
 
     val context = LocalContext.current
     val repoUrl = context.getString(R.string.changelog_repository_url)
@@ -130,7 +138,7 @@ fun SystemUpdateScreen(
                         onClick = onCheckClick,
                     )
                 } else if (!isBusy && updateItem != null) {
-                    if (updateItem.progress != null) {
+                    if (isInstallInProgress || updateItem.progress != null) {
                         UpdateActionButtons(
                             item = updateItem,
                             onAction = onUpdateAction,
@@ -165,6 +173,16 @@ fun SystemUpdateScreen(
                         UpdateCheckAnimation()
                     }
                 }
+                return@Scaffold
+            }
+
+            if (isInstallInProgress && updateItem != null) {
+                InstallProgressScreen(
+                    item = updateItem,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                )
                 return@Scaffold
             }
 
