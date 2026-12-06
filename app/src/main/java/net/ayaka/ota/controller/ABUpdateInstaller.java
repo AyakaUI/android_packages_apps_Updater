@@ -169,20 +169,43 @@ class ABUpdateInstaller {
     }
 
     public void install(String downloadId) {
-        if (isInstallingUpdate(mContext)) {
-            Log.e(TAG, "Already installing an update");
+        if (!reserveInstallation(downloadId)) {
+            Log.w(TAG, "Ignoring duplicate install request for " + downloadId);
             return;
         }
 
         mDownloadId = downloadId;
+        Update update = mUpdaterController.getUpdate(downloadId);
+        if (update == null) {
+            Log.e(TAG, "Update not found: " + downloadId);
+            installationDone(false);
+            return;
+        }
 
-        File file = mUpdaterController.getUpdate(mDownloadId).getFile();
+        File file = update.getFile();
         install(file, downloadId);
+    }
+
+    /**
+     * Reserve the UpdateEngine before doing any I/O. In particular, streaming installs
+     * fetch payload properties on a worker thread; without this reservation a second
+     * tap can start another worker before applyPayload() is called.
+     */
+    private boolean reserveInstallation(String downloadId) {
+        synchronized (ABUpdateInstaller.class) {
+            if (isInstallingUpdate(mContext)) {
+                return false;
+            }
+            return PreferenceManager.getDefaultSharedPreferences(mContext).edit()
+                    .putString(PREF_INSTALLING_AB_ID, downloadId)
+                    .commit();
+        }
     }
 
     public void install(File file, String downloadId) {
         if (!file.exists()) {
             Log.e(TAG, "The given update doesn't exist");
+            installationDone(false);
             mUpdaterController.markInstallationFailed(downloadId);
             mUpdaterController.notifyUpdateChange(downloadId);
             return;
@@ -207,6 +230,7 @@ class ABUpdateInstaller {
             zipFile.close();
         } catch (IOException | IllegalArgumentException e) {
             Log.e(TAG, "Could not prepare " + file, e);
+            installationDone(false);
             mUpdaterController.markInstallationFailed(downloadId);
             mUpdaterController.notifyUpdateChange(downloadId);
             return;
@@ -217,14 +241,19 @@ class ABUpdateInstaller {
     }
 
     public void installStreaming(String downloadId) {
-        if (isInstallingUpdate(mContext)) {
-            Log.e(TAG, "Already installing an update");
+        if (!reserveInstallation(downloadId)) {
+            Log.w(TAG, "Ignoring duplicate streaming install request for " + downloadId);
             return;
         }
 
         mDownloadId = downloadId;
+        Update update = mUpdaterController.getUpdate(downloadId);
+        if (update == null) {
+            Log.e(TAG, "Update not found: " + downloadId);
+            installationDone(false);
+            return;
+        }
 
-        Update update = mUpdaterController.getUpdate(mDownloadId);
         String downloadUrl = update.getDownloadUrl();
 
         new Thread(() -> {
@@ -236,8 +265,11 @@ class ABUpdateInstaller {
                         update.getPayloadSize(), headerKeyValuePairs);
             } catch (IOException | ServiceSpecificException e) {
                 Log.e(TAG, "Could not prepare streaming update", e);
-                mUpdaterController.markInstallationFailed(downloadId);
-                mUpdaterController.notifyUpdateChange(downloadId);
+                installationDone(false);
+                if (mUpdaterController.getUpdate(downloadId) != null) {
+                    mUpdaterController.markInstallationFailed(downloadId);
+                    mUpdaterController.notifyUpdateChange(downloadId);
+                }
             }
         }, "UpdaterStreamingInstall").start();
     }
@@ -255,8 +287,11 @@ class ABUpdateInstaller {
             mBound = mUpdateEngine.bind(mUpdateEngineCallback);
             if (!mBound) {
                 Log.e(TAG, "Could not bind");
-                mUpdaterController.markInstallationFailed(mDownloadId);
-                mUpdaterController.notifyUpdateChange(mDownloadId);
+                installationDone(false);
+                if (mUpdaterController.getUpdate(mDownloadId) != null) {
+                    mUpdaterController.markInstallationFailed(mDownloadId);
+                    mUpdaterController.notifyUpdateChange(mDownloadId);
+                }
                 return;
             }
         }
@@ -269,11 +304,16 @@ class ABUpdateInstaller {
             if (e.errorCode == 66 /* kUpdateAlreadyInstalled */) {
                 installationDone(true);
                 Update update = mUpdaterController.getUpdate(mDownloadId);
-                mUpdaterController.setUpdate(mDownloadId,
-                        update.withStatus(UpdateStatus.UPDATED_NEED_REBOOT));
-                mUpdaterController.notifyUpdateChange(mDownloadId);
+                if (update != null) {
+                    mUpdaterController.setUpdate(mDownloadId,
+                            update.withStatus(UpdateStatus.UPDATED_NEED_REBOOT));
+                    mUpdaterController.notifyUpdateChange(mDownloadId);
+                }
                 return;
             }
+            // Do not leave a stale "installing" reservation when UpdateEngine rejects
+            // applyPayload(), for example when another payload is already processing.
+            installationDone(false);
             throw e;
         }
 
@@ -316,7 +356,8 @@ class ABUpdateInstaller {
         PreferenceManager.getDefaultSharedPreferences(mContext).edit()
                 .putString(Constants.PREF_NEEDS_REBOOT_ID, id)
                 .remove(PREF_INSTALLING_AB_ID)
-                .apply();
+                .remove(PREF_INSTALLING_SUSPENDED_AB_ID)
+                .commit();
     }
 
     public void cancel() {
