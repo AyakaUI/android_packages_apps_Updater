@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import net.ayaka.ota.R
 import net.ayaka.ota.data.ChangelogState
 import net.ayaka.ota.ui.MarkdownText
@@ -47,7 +48,6 @@ private val IconSize = 20.dp
 @Composable
 fun ChangelogCard(
     changelogState: ChangelogState,
-    deviceCodename: String,
     onRetry: () -> Unit,
     onOpenRepository: () -> Unit,
     modifier: Modifier = Modifier,
@@ -83,16 +83,10 @@ fun ChangelogCard(
             Text(
                 text = context.getString(R.string.changelog_title),
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = deviceCodename,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 imageVector = if (expanded) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
                 contentDescription = null,
@@ -203,7 +197,7 @@ fun ChangelogCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(onClick = onOpenRepository)
-                        .padding(horizontal = 4.dp, vertical = 12.dp),
+                        .padding(horizontal = 4.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val context = LocalContext.current

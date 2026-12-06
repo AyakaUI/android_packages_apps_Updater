@@ -91,7 +91,7 @@
     <string name="changelog_source">Source: %1$s / %2$s</string>
     <string name="changelog_open_repository">Open repository</string>
     <string name="version_unknown">Unknown</string>
-    <string name="update_for_device">For: %1$s</string>
+    <string name="update_for_device">Update for %1$s</string>
     <string name="update_new">New update</string>
     <string name="ayaka_update_available_title">Update available</string>
     <string name="ayaka_update_available_description">A new system version is ready to be installed.</string>

@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import net.ayaka.ota.R
 import net.ayaka.ota.data.ChangelogState
 import net.ayaka.ota.data.Update
-import net.ayaka.ota.deviceinfo.DeviceInfoUtils
 import net.ayaka.ota.ui.changelog.ChangelogCard
 
 private val HeaderIconSize = 76.dp
@@ -94,7 +93,6 @@ fun UpdateAvailableScreen(
 
         ChangelogCard(
             changelogState = changelogState,
-            deviceCodename = DeviceInfoUtils.device,
             onRetry = onRetryChangelog,
             onOpenRepository = onOpenRepository,
             modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
