@@ -99,6 +99,8 @@ class UpdatesViewModel(
                 fetchedAt?.let { fetchedAt ->
                     appStateRepository.setLastCheckedTimestamp(fetchedAt)
                 }
+                // O changelog é recarregado do GitHub para refletir alterações recentes.
+                changelogRepository.clearCache()
                 _uiState.update { it.copy(isCheckingForUpdates = false) }
                 if (_uiState.value.updates.any { it.isAvailableOnline }) {
                     loadChangelog()
@@ -115,21 +117,27 @@ class UpdatesViewModel(
         }
     }
 
-    private fun loadChangelog() {
-        if (changelogJob?.isActive == true ||
-            _uiState.value.changelogState is ChangelogState.Loaded
-        ) {
+    private fun loadChangelog(force: Boolean = false) {
+        if (changelogJob?.isActive == true && !force) {
+            return
+        }
+        if (!force && _uiState.value.changelogState is ChangelogState.Loaded) {
             return
         }
         changelogJob = viewModelScope.launch {
             _uiState.update { it.copy(changelogState = ChangelogState.Loading) }
             val state = try {
-                ChangelogState.Loaded(changelogRepository.fetchChangelog())
+                ChangelogState.Loaded(changelogRepository.fetchChangelog(forceRefresh = force))
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to fetch changelog", e)
                 ChangelogState.Error
             }
             _uiState.update { it.copy(changelogState = state) }
         }
+    }
+
+    /** Força a recarga do changelog diretamente do GitHub, ignorando o cache. */
+    fun refreshChangelog() {
+        loadChangelog(force = true)
     }
 }

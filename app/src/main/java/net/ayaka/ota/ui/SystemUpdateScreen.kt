@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -59,11 +61,13 @@ import com.android.settingslib.spa.debug.UiModePreviews
 import com.android.settingslib.spa.framework.theme.SettingsTheme
 import net.ayaka.ota.R
 import net.ayaka.ota.data.ChangelogState
+import net.ayaka.ota.data.Update
 import net.ayaka.ota.deviceinfo.DeviceInfoUtils
 import net.ayaka.ota.updates.action.UpdateAction
 import net.ayaka.ota.updates.action.UpdateActionType
 import net.ayaka.ota.updates.state.ProgressState
 import net.ayaka.ota.updates.state.UpdateItemState
+import net.ayaka.ota.ui.changelog.ChangelogCard
 import net.ayaka.ota.util.StringUtil
 import java.util.Date
 
@@ -87,120 +91,230 @@ fun SystemUpdateScreen(
     onPreferencesClick: () -> Unit,
     modifier: Modifier = Modifier,
     updateItem: UpdateItemState? = null,
+    rawUpdate: Update? = null,
     changelogState: ChangelogState = ChangelogState.Idle,
+    onRetryChangelog: () -> Unit = {},
     onUpdateAction: (UpdateAction) -> Unit = {},
 ) {
     // The bottom bar only offers a check while no update is displayed.
     val showCheckButton = !isBusy && updateItem == null
+    val isUpdateAvailableIdle = updateItem != null && updateItem.progress == null
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        topBar = {
-            SystemUpdateTopBar(
-                onBackClick = onBackClick,
-                showCheckAction = !showCheckButton,
-                canCheckForUpdates = canCheckForUpdates,
-                onCheckClick = onCheckClick,
-                onLocalUpdateClick = onLocalUpdateClick,
-                onPreferencesClick = onPreferencesClick,
-                updateOverflowActions = updateItem?.actions?.overflow ?: emptyList(),
-                onUpdateAction = onUpdateAction,
-            )
-        },
-        bottomBar = {
-            if (showCheckButton) {
-                CheckForUpdateButton(
-                    enabled = canCheckForUpdates,
-                    onClick = onCheckClick,
+    val context = LocalContext.current
+    val onOpenRepository = {
+        val repoUrl = stringResource(R.string.changelog_repository_url)
+        if (repoUrl.isNotBlank()) {
+            context.startActivity(Intent(Intent.ACTION_VIEW, repoUrl.toUri()))
+        }
+    }
+
+    AyakaUiTheme {
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            topBar = {
+                SystemUpdateTopBar(
+                    onBackClick = onBackClick,
+                    showCheckAction = !showCheckButton,
+                    canCheckForUpdates = canCheckForUpdates,
+                    onCheckClick = onCheckClick,
+                    onLocalUpdateClick = onLocalUpdateClick,
+                    onPreferencesClick = onPreferencesClick,
+                    updateOverflowActions = updateItem?.actions?.overflow ?: emptyList(),
+                    onUpdateAction = onUpdateAction,
                 )
-            } else if (!isBusy && updateItem != null) {
-                UpdateActionButtons(
-                    item = updateItem,
-                    onAction = onUpdateAction,
-                )
+            },
+            bottomBar = {
+                if (showCheckButton) {
+                    CheckForUpdateButton(
+                        enabled = canCheckForUpdates,
+                        onClick = onCheckClick,
+                    )
+                } else if (!isBusy && updateItem != null) {
+                    if (updateItem.progress != null) {
+                        UpdateActionButtons(
+                            item = updateItem,
+                            onAction = onUpdateAction,
+                        )
+                    } else {
+                        val primary = updateItem.actions.primary
+                        DownloadDecisionButtons(
+                            primary = primary,
+                            onDownload = { onUpdateAction(primary) },
+                            onLater = onBackClick,
+                        )
+                    }
+                }
+            },
+        ) { paddingValues ->
+            if (isBusy) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Column(modifier = Modifier.widthIn(max = ContentMaxWidth)) {
+                        ScreenHeader(headline)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        UpdateCheckAnimation()
+                    }
+                }
+                return@Scaffold
             }
-        },
-    ) { paddingValues ->
-        if (isBusy) {
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues),
+                    .padding(paddingValues)
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(modifier = Modifier.widthIn(max = ContentMaxWidth)) {
-                    ScreenHeader(headline)
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    UpdateCheckAnimation()
-                }
-            }
-            return@Scaffold
-        }
+                if (!isUpdateAvailableIdle) {
+                    Column(modifier = Modifier.widthIn(max = ContentMaxWidth)) {
+                        ScreenHeader(headline)
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(modifier = Modifier.widthIn(max = ContentMaxWidth)) {
-                ScreenHeader(headline)
+                        supportingText?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (supportingTextIsError) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.padding(
+                                    start = HorizontalPadding,
+                                    top = 32.dp,
+                                    end = HorizontalPadding,
+                                ),
+                            )
+                        }
 
-                supportingText?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (supportingTextIsError) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.padding(
-                            start = HorizontalPadding,
-                            top = 32.dp,
-                            end = HorizontalPadding,
-                        ),
-                    )
-                }
+                        if (showDeviceInfo) {
+                            DeviceInfoText(
+                                modifier = Modifier.padding(
+                                    start = HorizontalPadding,
+                                    top = 32.dp,
+                                    end = HorizontalPadding,
+                                ),
+                            )
+                        }
 
-                if (showDeviceInfo) {
-                    DeviceInfoText(
-                        modifier = Modifier.padding(
-                            start = HorizontalPadding,
-                            top = 32.dp,
-                            end = HorizontalPadding,
-                        ),
-                    )
-                }
-
-                if (lastCheckedTimestamp > 0) {
-                    LastCheckedText(
-                        timestampMillis = lastCheckedTimestamp,
-                        modifier = Modifier.padding(
-                            start = HorizontalPadding,
-                            top = 24.dp,
-                            end = HorizontalPadding,
-                        ),
-                    )
+                        if (lastCheckedTimestamp > 0) {
+                            LastCheckedText(
+                                timestampMillis = lastCheckedTimestamp,
+                                modifier = Modifier.padding(
+                                    start = HorizontalPadding,
+                                    top = 24.dp,
+                                    end = HorizontalPadding,
+                                ),
+                            )
+                        }
+                    }
                 }
 
                 updateItem?.let { item ->
-                    UpdateDetails(
-                        item = item,
-                        changelogState = changelogState,
-                        modifier = Modifier.padding(horizontal = HorizontalPadding),
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    if (isUpdateAvailableIdle) {
+                        UpdateAvailableScreen(
+                            update = rawUpdate ?: UpdateItemStateToUpdate(item),
+                            changelogState = changelogState,
+                            onRetryChangelog = onRetryChangelog,
+                            onOpenRepository = onOpenRepository,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        UpdateDetails(
+                            item = item,
+                            changelogState = changelogState,
+                            modifier = Modifier.padding(horizontal = HorizontalPadding),
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
                 }
             }
+        }
+    }
+}
+
+private fun UpdateItemStateToUpdate(item: UpdateItemState): Update {
+    // Fallback quando o Update bruto não está disponível: reconstitui a partir do estado
+    // apresentado. A versão é extraída da string formatada "AyakaUI <versão>".
+    val version = item.buildVersion.removePrefix(
+        item.buildVersion.substringBeforeLast(' ').takeIf { it.endsWith("UI") } ?: "AyakaUI "
+    ).trim()
+    return Update(
+        name = "AyakaUI",
+        version = version,
+        fileSize = 0,
+        downloadId = item.downloadId,
+        isAvailableOnline = true,
+        timestamp = 0,
+        osSdkLevel = 0,
+    )
+}
+
+@Composable
+private fun DownloadDecisionButtons(
+    primary: UpdateAction,
+    onDownload: () -> Unit,
+    onLater: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp, top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Button(
+            onClick = onDownload,
+            modifier = Modifier
+                .widthIn(max = ContentMaxWidth)
+                .fillMaxWidth()
+                .height(ButtonHeight),
+            shape = RoundedCornerShape(ButtonHeight / 2),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+        ) {
+            Text(
+                text = stringResource(R.string.action_download_update),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = onLater,
+            modifier = Modifier
+                .widthIn(max = ContentMaxWidth)
+                .fillMaxWidth()
+                .height(ButtonHeight),
+            shape = RoundedCornerShape(ButtonHeight / 2),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            modifier = Modifier
+                .border(
+                    width = 1.5.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(ButtonHeight / 2),
+                ),
+        ) {
+            Text(
+                text = stringResource(R.string.action_later),
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
     }
 }
@@ -232,7 +346,7 @@ private fun UpdateDetails(
                 modifier = Modifier.padding(top = 12.dp),
             )
             ChangelogState.Error -> Text(
-                text = stringResource(R.string.changelog_failed),
+                text = stringResource(R.string.changelog_error),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(top = 12.dp),
@@ -549,7 +663,7 @@ private fun DeviceInfoText(modifier: Modifier = Modifier) {
 @Composable
 private fun LastCheckedText(
     timestampMillis: Long,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
 ) {
     val context = LocalContext.current
     val dateText = remember(timestampMillis) {
@@ -583,18 +697,20 @@ private fun InfoLine(text: String) {
 @Composable
 private fun SystemUpdateScreenUpToDatePreview() {
     SettingsTheme {
-        SystemUpdateScreen(
-            headline = "Your system is up to date",
-            supportingText = null,
-            isBusy = false,
-            canCheckForUpdates = true,
-            showDeviceInfo = false,
-            lastCheckedTimestamp = 1_754_000_000_000L,
-            onBackClick = {},
-            onCheckClick = {},
-            onLocalUpdateClick = {},
-            onPreferencesClick = {},
-        )
+        AyakaUiTheme {
+            SystemUpdateScreen(
+                headline = "Your system is up to date",
+                supportingText = null,
+                isBusy = false,
+                canCheckForUpdates = true,
+                showDeviceInfo = false,
+                lastCheckedTimestamp = 1_754_000_000_000L,
+                onBackClick = {},
+                onCheckClick = {},
+                onLocalUpdateClick = {},
+                onPreferencesClick = {},
+            )
+        }
     }
 }
 
@@ -602,17 +718,19 @@ private fun SystemUpdateScreenUpToDatePreview() {
 @Composable
 private fun SystemUpdateScreenCheckingPreview() {
     SettingsTheme {
-        SystemUpdateScreen(
-            headline = "Checking for update…",
-            supportingText = null,
-            isBusy = true,
-            canCheckForUpdates = false,
-            showDeviceInfo = false,
-            lastCheckedTimestamp = 0L,
-            onBackClick = {},
-            onCheckClick = {},
-            onLocalUpdateClick = {},
-            onPreferencesClick = {},
-        )
+        AyakaUiTheme {
+            SystemUpdateScreen(
+                headline = "Checking for update…",
+                supportingText = null,
+                isBusy = true,
+                canCheckForUpdates = false,
+                showDeviceInfo = false,
+                lastCheckedTimestamp = 0L,
+                onBackClick = {},
+                onCheckClick = {},
+                onLocalUpdateClick = {},
+                onPreferencesClick = {},
+            )
+        }
     }
 }

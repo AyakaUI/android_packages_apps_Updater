@@ -187,6 +187,9 @@ private fun UpdatesScaffoldContent(
                 updaterController?.getFullFallback(it.downloadId) != null
     }
 
+    val activeItemDownloadId = activeItem?.downloadId
+    val rawUpdate = uiState.updates.firstOrNull { it.downloadId == activeItemDownloadId }
+
     SystemUpdateScreen(
         headline = getHeadline(
             updates = liveUpdates - failedIncrementals,
@@ -212,7 +215,9 @@ private fun UpdatesScaffoldContent(
         onLocalUpdateClick = onLocalUpdateClick,
         onPreferencesClick = onPreferencesClick,
         updateItem = if (isBusy) null else activeItem,
+        rawUpdate = rawUpdate,
         changelogState = uiState.changelogState,
+        onRetryChangelog = { viewModel.refreshChangelog() },
         onUpdateAction = { action ->
             val item = activeItem
             val controller = updaterController

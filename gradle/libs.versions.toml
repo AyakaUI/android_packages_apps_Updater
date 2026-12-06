@@ -5,6 +5,7 @@
 
 [versions]
 activity-compose = "1.9.3"
+animation = "1.9.0-beta01"
 agp = "9.0.0"
 compose-material3 = "1.4.0-alpha16"
 compose-runtime = "1.9.0-beta01"
@@ -21,6 +22,7 @@ work = "2.11.1"
 generateBp = "+"
 
 [libraries]
+androidx-compose-animation = { group = "androidx.compose.animation", name = "animation", version.ref = "animation" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity-compose" }
 androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended", version = "1.7.8" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "compose-material3" }

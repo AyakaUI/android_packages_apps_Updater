@@ -34,14 +34,20 @@ class ChangelogRepository(private val context: Context) {
     @Volatile
     private var cachedMarkdown: String? = null
 
-    suspend fun fetchChangelog(): String = withContext(Dispatchers.IO) {
+    /**
+     * Busca o conteúdo RAW do changelog do GitHub.
+     *
+     * @param forceRefresh quando verdadeiro ignora o cache em memória e busca novamente no
+     *                     repositório, capturando alterações recentes.
+     */
+    suspend fun fetchChangelog(forceRefresh: Boolean = false): String = withContext(Dispatchers.IO) {
         val device = DeviceInfoUtils.device
         val branch = DeviceInfoUtils.otaBranch
         require(device.isNotBlank()) { "Missing ro.custom.device" }
         require(branch.isNotBlank()) { "Missing net.ayaka.version" }
 
         val key = "$branch/$device"
-        if (cachedKey == key) {
+        if (!forceRefresh && cachedKey == key) {
             cachedMarkdown?.let { return@withContext it }
         }
 
@@ -69,6 +75,12 @@ class ChangelogRepository(private val context: Context) {
         cachedKey = key
         cachedMarkdown = markdown
         markdown
+    }
+
+    /** Limpa o cache em memória do changelog para forçar uma nova leitura do GitHub. */
+    fun clearCache() {
+        cachedKey = null
+        cachedMarkdown = null
     }
 
     private companion object {
