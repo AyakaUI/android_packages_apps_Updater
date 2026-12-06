@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -74,9 +72,7 @@ fun UpdateAvailableScreen(
                 contentDescription = null,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(120.dp)
-                    .alpha(0.10f),
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+                    .size(120.dp),
             )
         }
 
@@ -86,7 +82,7 @@ fun UpdateAvailableScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Default.Download,
+                imageVector = SystemUpdateIcon,
                 contentDescription = null,
                 modifier = Modifier.size(HeaderIconSize),
                 tint = MaterialTheme.colorScheme.primary,
