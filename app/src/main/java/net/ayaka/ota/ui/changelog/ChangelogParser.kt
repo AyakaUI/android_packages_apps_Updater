@@ -7,6 +7,9 @@ package net.ayaka.ota.ui.changelog
 
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Locale
 
 data class ChangelogEntry(
     val dateMillis: Long,
@@ -15,64 +18,86 @@ data class ChangelogEntry(
 )
 
 object ChangelogParser {
-
-    private val MONTHS = mapOf(
-        "jan" to 1, "feb" to 2, "mar" to 3, "apr" to 4, "may" to 5, "jun" to 6,
-        "jul" to 7, "july" to 7, "aug" to 8, "sep" to 9, "set" to 9, "oct" to 10,
-        "nov" to 11, "dec" to 12,
+    private val datePatterns = listOf(
+        Regex("\\d{4}-\\d{1,2}-\\d{1,2}"),
+        Regex("\\d{1,2}[-/]\\d{1,2}[-/]\\d{4}"),
+        Regex("\\d{1,2}-[A-Za-z]+-\\d{4}"),
+        Regex("[A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4}"),
+        Regex("\\d{1,2}\\s+[A-Za-z]+\\s+\\d{4}"),
     )
 
-    private val MONTH_EN = mapOf(
-        1 to "January", 2 to "February", 3 to "March", 4 to "April", 5 to "May",
-        6 to "June", 7 to "July", 8 to "August", 9 to "September", 10 to "October",
-        11 to "November", 12 to "December",
+    private val formatters = listOf(
+        DateTimeFormatter.ISO_LOCAL_DATE,
+        DateTimeFormatter.ofPattern("d-M-yyyy", Locale.ENGLISH),
+        DateTimeFormatter.ofPattern("d/M/yyyy", Locale.ENGLISH),
+        DateTimeFormatter.ofPattern("d-MMM-yyyy", Locale.ENGLISH),
+        DateTimeFormatter.ofPattern("d-MMMM-yyyy", Locale.ENGLISH),
+        DateTimeFormatter.ofPattern("MMMM d yyyy", Locale.ENGLISH),
+        DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.ENGLISH),
+        DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH),
+        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH),
     )
 
     fun parse(markdown: String): List<ChangelogEntry> {
-        val lines = markdown.lines()
+        val source = markdown.trim()
+        if (source.isEmpty()) return emptyList()
+
         val entries = mutableListOf<ChangelogEntry>()
         var currentDate: LocalDate? = null
         val currentBody = StringBuilder()
+        var foundDateHeading = false
 
         fun flush() {
-            if (currentDate != null || currentBody.isNotEmpty()) {
-                val body = currentBody.toString().trim()
-                currentDate?.let { date ->
-                    entries.add(
-                        ChangelogEntry(
-                            dateMillis = date.atStartOfDay(ZoneId.systemDefault())
-                                .toInstant().toEpochMilli(),
-                            displayDate = formatDateEn(date),
-                            body = body,
-                        ),
-                    )
-                }
-            }
+            val date = currentDate ?: return
+            val body = currentBody.toString().trim()
+            if (body.isNotEmpty()) entries += date.toEntry(body)
             currentBody.setLength(0)
         }
 
-        val headerRegex = Regex("^#\\s+(\\d{1,2})-([A-Za-z]+)-(\\d{4})\\s*$")
-
-        lines.forEach { line ->
-            val headerMatch = headerRegex.matchEntire(line)
-            if (headerMatch != null) {
+        source.lines().forEach { line ->
+            val heading = line.trim().takeIf { it.startsWith("#") }
+            val date = heading?.let(::parseHeadingDate)
+            if (date != null) {
                 flush()
-                val day = headerMatch.groupValues[1].toInt()
-                val month = MONTHS[headerMatch.groupValues[2].lowercase()]
-                    ?: throw IllegalArgumentException("Mês desconhecido: ${headerMatch.groupValues[2]}")
-                val year = headerMatch.groupValues[3].toInt()
-                currentDate = LocalDate.of(year, month, day)
+                currentDate = date
+                foundDateHeading = true
             } else if (currentDate != null) {
-                currentBody.append(line).append("\n")
+                currentBody.append(line).append('\n')
             }
         }
         flush()
 
+        // Some device changelogs are plain Markdown without dated headings. Keep their real
+        // content visible rather than rendering an empty card just because the format differs.
+        if (!foundDateHeading) {
+            return listOf(ChangelogEntry(0L, "Latest changes", source))
+        }
+
         return entries.sortedByDescending { it.dateMillis }
     }
 
-    private fun formatDateEn(date: LocalDate): String =
-        "${date.dayOfMonth} ${MONTH_EN[date.monthValue]!!}, ${date.year}"
-}
+    private fun parseHeadingDate(heading: String): LocalDate? {
+        val normalized = heading.trimStart('#').trim().removeSurroundingBrackets()
+        val candidate = datePatterns.firstNotNullOfOrNull { pattern ->
+            pattern.find(normalized)?.value
+        } ?: return null
 
-private fun String.parseEntries(): List<ChangelogEntry> = ChangelogParser.parse(this)
+        for (formatter in formatters) {
+            try {
+                return LocalDate.parse(candidate, formatter)
+            } catch (_: DateTimeParseException) {
+                // Try the next supported date representation.
+            }
+        }
+        return null
+    }
+
+    private fun String.removeSurroundingBrackets(): String =
+        trim().removePrefix("[").removeSuffix("]").trim()
+
+    private fun LocalDate.toEntry(body: String): ChangelogEntry = ChangelogEntry(
+        dateMillis = atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+        displayDate = format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault())),
+        body = body,
+    )
+}

@@ -129,7 +129,7 @@ class UpdatesViewModel(
             val state = try {
                 ChangelogState.Loaded(changelogRepository.fetchChangelog(forceRefresh = force))
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to fetch changelog", e)
+                Log.e(TAG, "Failed to fetch changelog for ${net.ayaka.ota.deviceinfo.DeviceInfoUtils.device} on branch ${net.ayaka.ota.deviceinfo.DeviceInfoUtils.otaBranch}", e)
                 ChangelogState.Error
             }
             _uiState.update { it.copy(changelogState = state) }

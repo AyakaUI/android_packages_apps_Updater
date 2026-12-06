@@ -9,7 +9,7 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,10 +38,6 @@ import net.ayaka.ota.R
 import net.ayaka.ota.data.Update
 import net.ayaka.ota.deviceinfo.DeviceInfoUtils
 
-private val CardPadding = 20.dp
-private val ItemSpacing = 10.dp
-private val IconSize = 48.dp
-
 @Composable
 fun UpdateInfoCard(
     update: Update,
@@ -49,95 +45,85 @@ fun UpdateInfoCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val version = update.version.takeIf { it.isNotBlank() } ?: context.getString(R.string.version_unknown)
+    val version = update.version.takeIf { it.isNotBlank() }
+        ?: context.getString(R.string.version_unknown)
     val fileSize = formatShortFileSize(context, update.fileSize)
 
-    Column(modifier = modifier) {
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.large,
-            modifier = Modifier.fillMaxWidth().padding(CardPadding),
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconPlaceholder(
-                        modifier = Modifier.size(IconSize),
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconPlaceholder(modifier = Modifier.size(64.dp))
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = context.getString(R.string.brand_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
                     )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = context.getString(R.string.brand_name),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            text = "v$version",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "v$version",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "• ${Build.VERSION.RELEASE}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            NewUpdateBadge()
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Row(
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowDownward,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = fileSize,
-                            style = MaterialTheme.typography.labelLarge,
+                            text = "• Android ${Build.VERSION.RELEASE}",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        NewUpdateBadge()
                     }
                 }
-
-                Spacer(modifier = Modifier.height(ItemSpacing))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowDownward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
                     Text(
-                        text = context.getString(R.string.update_for_device, DeviceInfoUtils.device),
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = fileSize,
+                        style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
 
-                Spacer(modifier = Modifier.height(16.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                modifier = Modifier.fillMaxWidth().height(1.dp),
+            ) {}
 
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = context.getString(R.string.update_for_device, DeviceInfoUtils.device),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "Android ${Build.VERSION.RELEASE} • ${Build.VERSION.SECURITY_PATCH}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (changelogDescription.isNotBlank()) {
                     Text(
                         text = changelogDescription,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
                     )
                 }
             }
@@ -145,25 +131,18 @@ fun UpdateInfoCard(
     }
 }
 
-private fun formatShortFileSize(context: Context, size: Long): String {
-    return android.text.format.Formatter.formatShortFileSize(context, size)
-}
+private fun formatShortFileSize(context: Context, size: Long): String =
+    android.text.format.Formatter.formatShortFileSize(context, size)
 
 @Composable
 private fun NewUpdateBadge() {
-    val context = LocalContext.current
     Text(
-        text = context.getString(R.string.update_new),
-        style = MaterialTheme.typography.labelSmall.copy(
-            fontWeight = FontWeight.Bold,
-        ),
-        color = MaterialTheme.colorScheme.primary,
+        text = stringResource(R.string.update_new),
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
         modifier = Modifier
-            .padding(vertical = 2.dp, horizontal = 6.dp)
-            .background(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(10.dp),
-            ),
+            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50))
+            .padding(horizontal = 9.dp, vertical = 5.dp),
     )
 }
 
@@ -171,14 +150,15 @@ private fun NewUpdateBadge() {
 private fun IconPlaceholder(modifier: Modifier = Modifier) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
-        shape = RoundedCornerShape(16.dp),
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = RoundedCornerShape(20.dp),
         modifier = modifier,
     ) {
         Image(
             painter = painterResource(id = R.drawable.ic_launcher_foreground),
             contentDescription = null,
-            modifier = Modifier.size(32.dp),
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
+            modifier = Modifier.padding(12.dp),
+            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer),
         )
     }
 }

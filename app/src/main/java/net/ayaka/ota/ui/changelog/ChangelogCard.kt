@@ -10,19 +10,15 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
@@ -106,7 +102,8 @@ fun ChangelogCard(
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = MaterialTheme.shapes.medium,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shape = MaterialTheme.shapes.extraLarge,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             ) {
                 when (changelogState) {
@@ -146,18 +143,17 @@ fun ChangelogCard(
                                 modifier = Modifier.padding(CardPadding),
                             )
                         } else {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                itemsIndexed(entries) { index, entry ->
+                            Column(modifier = Modifier.fillMaxWidth().padding(CardPadding)) {
+                                entries.forEachIndexed { index, entry ->
                                     ChangelogEntryRow(entry = entry)
                                     if (index != entries.lastIndex) {
+                                        Spacer(modifier = Modifier.height(ItemSpacing))
                                         Spacer(
                                             modifier = Modifier
                                                 .fillMaxWidth()
+                                                .padding(start = 28.dp)
                                                 .height(1.dp)
-                                                .background(MaterialTheme.colorScheme.outlineVariant)
-                                                .padding(horizontal = CardPadding),
+                                                .background(MaterialTheme.colorScheme.outlineVariant),
                                         )
                                         Spacer(modifier = Modifier.height(ItemSpacing))
                                     }
@@ -165,7 +161,15 @@ fun ChangelogCard(
                             }
                         }
                     }
-                    ChangelogState.Idle -> Unit
+                    ChangelogState.Idle -> {
+                        val context = LocalContext.current
+                        Text(
+                            text = context.getString(R.string.changelog_loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(CardPadding),
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -203,36 +207,24 @@ private fun ChangelogEntryRow(entry: ChangelogEntry) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = MaterialTheme.colorScheme.primary,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.size(10.dp),
-            ) {
-                Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.List,
-                        contentDescription = null,
-                        modifier = Modifier.size(7.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
+            ) {}
         }
 
         Column(modifier = Modifier.weight(1f)) {
-            val context = LocalContext.current
             Text(
                 text = entry.displayDate,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier
                     .padding(vertical = 4.dp, horizontal = 8.dp)
                     .background(
                         color = MaterialTheme.colorScheme.primaryContainer,
                         shape = RoundedCornerShape(12.dp),
-                    ),
+                    )
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
             )
             if (entry.body.isNotEmpty()) {
                 MarkdownText(

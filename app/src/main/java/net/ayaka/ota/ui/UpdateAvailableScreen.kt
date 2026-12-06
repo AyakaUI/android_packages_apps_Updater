@@ -5,12 +5,9 @@
 
 package net.ayaka.ota.ui
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,11 +19,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,7 +34,7 @@ import net.ayaka.ota.deviceinfo.DeviceInfoUtils
 import net.ayaka.ota.ui.changelog.ChangelogCard
 import net.ayaka.ota.ui.changelog.ChangelogParser
 
-private val HeaderIconSize = 80.dp
+private val HeaderIconSize = 76.dp
 private val SectionSpacing = 24.dp
 
 @Composable
@@ -61,22 +58,20 @@ fun UpdateAvailableScreen(
         }
     }
 
+    // A tela pode ser aberta diretamente com o estado Idle; nesse caso, solicite
+    // o changelog aqui para não deixar apenas o rodapé "Source" visível.
+    LaunchedEffect(changelogState) {
+        if (changelogState is ChangelogState.Idle) {
+            onRetryChangelog()
+        }
+    }
+
     Column(
         modifier = modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                contentDescription = null,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(120.dp),
-            )
-        }
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
@@ -118,14 +113,14 @@ fun UpdateAvailableScreen(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         ChangelogCard(
             changelogState = changelogState,
             deviceCodename = DeviceInfoUtils.device,
             onRetry = onRetryChangelog,
             onOpenRepository = onOpenRepository,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
         )
     }
 }
