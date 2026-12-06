@@ -28,12 +28,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.FontWeight
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import net.ayaka.ota.R
 import net.ayaka.ota.data.ChangelogState
 import net.ayaka.ota.data.Update
 import net.ayaka.ota.deviceinfo.DeviceInfoUtils
+import net.ayaka.ota.ui.changelog.ChangelogCard
 import net.ayaka.ota.ui.changelog.ChangelogParser
 
 private val HeaderIconSize = 80.dp
