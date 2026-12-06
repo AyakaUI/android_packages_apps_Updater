@@ -65,11 +65,18 @@ class ChangelogRepository(private val context: Context) {
             if (contentLength > MAX_RESPONSE_BYTES) {
                 throw IOException("Changelog is too large: $contentLength bytes")
             }
-            val bytes = body.source().readByteArray(MAX_RESPONSE_BYTES + 1)
-            if (bytes.size > MAX_RESPONSE_BYTES) {
-                throw IOException("Changelog exceeds $MAX_RESPONSE_BYTES bytes")
+            // ResponseBody is a one-shot stream. Do not request MAX_RESPONSE_BYTES + 1
+            // bytes explicitly: readByteArray(byteCount) requires that exact amount and
+            // throws EOFException for normal, shorter changelog files.
+            val content = body.string()
+            val responseSize = content.toByteArray(Charsets.UTF_8).size
+            if (responseSize > MAX_RESPONSE_BYTES) {
+                throw IOException("Changelog exceeds $MAX_RESPONSE_BYTES bytes: $responseSize bytes")
             }
-            bytes.decodeToString().trim()
+            if (content.isBlank()) {
+                throw IOException("Changelog response body is empty for URL: $url")
+            }
+            content.trim()
         }
 
         cachedKey = key
