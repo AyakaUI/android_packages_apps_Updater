@@ -262,7 +262,7 @@ private fun InstallUpdateIcon(
 }
 
 @Composable
-private fun InstallNewUpdateBadge() {
+fun InstallNewUpdateBadge() {
     Text(
         text = stringResource(R.string.update_new),
         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
