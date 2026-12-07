@@ -12,6 +12,7 @@ import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Security
@@ -118,6 +120,9 @@ fun SystemUpdateScreen(
     // The bottom bar only offers a check while no update is displayed.
     val showCheckButton = !isBusy && updateItem == null
     val isUpdateAvailableIdle = updateItem != null && updateItem.progress == null
+    // A successful A/B install is complete only after UpdateEngine reports UPDATED_NEED_REBOOT.
+    // The mapper exposes this state through the REBOOT primary action.
+    val isWaitingForReboot = updateItem?.actions?.primary?.type == UpdateActionType.REBOOT
     val isInstallInProgress = updateItem?.let { item ->
         item.progress != null && item.actions.primary.type in setOf(
             UpdateActionType.PAUSE_INSTALL,
@@ -161,7 +166,13 @@ fun SystemUpdateScreen(
                         onClick = onCheckClick,
                     )
                 } else if (!isBusy && updateItem != null) {
-                    if (isInstallInProgress || updateItem.progress != null) {
+                    if (isWaitingForReboot) {
+                        PendingRebootButtons(
+                            primary = updateItem.actions.primary,
+                            onReboot = { onUpdateAction(updateItem.actions.primary) },
+                            onLater = onBackClick,
+                        )
+                    } else if (isInstallInProgress || updateItem.progress != null) {
                         UpdateActionButtons(
                             item = updateItem,
                             onAction = onUpdateAction,
@@ -196,6 +207,16 @@ fun SystemUpdateScreen(
                         UpdateCheckAnimation()
                     }
                 }
+                return@Scaffold
+            }
+
+            if (isWaitingForReboot && updateItem != null) {
+                PendingRebootScreen(
+                    item = updateItem,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                )
                 return@Scaffold
             }
 
@@ -309,6 +330,202 @@ private fun UpdateItemStateToUpdate(item: UpdateItemState): Update {
         timestamp = 0,
         osSdkLevel = 0,
     )
+}
+
+@Composable
+private fun PendingRebootScreen(
+    item: UpdateItemState,
+    modifier: Modifier = Modifier,
+) {
+    val version = item.buildVersion
+        .removePrefix(stringResource(R.string.brand_name))
+        .trim()
+        .removePrefix("-")
+        .trim()
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = HorizontalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(modifier = Modifier.height(44.dp))
+
+        Surface(
+            modifier = Modifier.size(124.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(82.dp),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(30.dp))
+
+        Text(
+            text = stringResource(R.string.ayaka_update_complete_title),
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold,
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = stringResource(R.string.ayaka_update_complete_description),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(38.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ),
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        modifier = Modifier.size(64.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.Android,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(34.dp),
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.size(16.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.brand_name),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = if (version.startsWith("v")) version else "v${version.ifBlank { item.buildVersion }}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            if (item.androidUpdateInfo.isNotBlank()) {
+                                Text(
+                                    text = "• ${item.androidUpdateInfo}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            InstallNewUpdateBadge()
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.ayaka_update_ready_to_reboot),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = item.buildDate,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(28.dp))
+    }
+}
+
+@Composable
+private fun PendingRebootButtons(
+    primary: UpdateAction,
+    onReboot: () -> Unit,
+    onLater: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp, top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Button(
+            onClick = onReboot,
+            enabled = primary.enabled,
+            modifier = Modifier
+                .widthIn(max = ContentMaxWidth)
+                .fillMaxWidth()
+                .height(64.dp),
+            shape = RoundedCornerShape(64.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+        ) {
+            Text(
+                text = stringResource(R.string.ayaka_reboot_now),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = onLater,
+            modifier = Modifier
+                .widthIn(max = ContentMaxWidth)
+                .fillMaxWidth()
+                .height(60.dp)
+                .border(
+                    width = 1.5.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(60.dp),
+                ),
+            shape = RoundedCornerShape(60.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        ) {
+            Text(
+                text = stringResource(R.string.ayaka_reboot_later),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+    }
 }
 
 @Composable

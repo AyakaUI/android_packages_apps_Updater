@@ -154,6 +154,11 @@
     <string name="ayaka_installing_title">Installing update…</string>
     <string name="ayaka_installing_description">Please wait while the update is being installed.</string>
     <string name="ayaka_installing_status">Preparing update…</string>
+    <string name="ayaka_update_complete_title">Update complete!</string>
+    <string name="ayaka_update_complete_description">Your system update has been installed successfully. Restart your device to finish applying the update.</string>
+    <string name="ayaka_update_ready_to_reboot">Ready to restart</string>
+    <string name="ayaka_reboot_now">Reboot now</string>
+    <string name="ayaka_reboot_later">Reboot later</string>
     <string name="brand_name" translatable="false">AyakaUI</string>
     <string name="header_build_version" translatable="false">AyakaUI <xliff:g id="version" example="17.0">%1$s</xliff:g></string>
     <string name="build_date">Build date</string>
