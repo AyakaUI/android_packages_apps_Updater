@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -123,6 +124,12 @@ fun SystemUpdateScreen(
     // A successful A/B install is complete only after UpdateEngine reports UPDATED_NEED_REBOOT.
     // The mapper exposes this state through the REBOOT primary action.
     val isWaitingForReboot = updateItem?.actions?.primary?.type == UpdateActionType.REBOOT
+    val isDownloadInProgress = updateItem?.let { item ->
+        item.progress != null && item.actions.primary.type in setOf(
+            UpdateActionType.PAUSE_DOWNLOAD,
+            UpdateActionType.RESUME_DOWNLOAD,
+        )
+    } == true
     val isInstallInProgress = updateItem?.let { item ->
         item.progress != null && item.actions.primary.type in setOf(
             UpdateActionType.PAUSE_INSTALL,
@@ -146,7 +153,7 @@ fun SystemUpdateScreen(
     AyakaUiTheme {
         Scaffold(
             modifier = modifier.fillMaxSize(),
-            containerColor = if (isUpToDateHome) Color(0xFF160F22) else MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = if (isUpToDateHome || isDownloadInProgress) Color(0xFF160F22) else MaterialTheme.colorScheme.surfaceContainer,
             topBar = {
                 SystemUpdateTopBar(
                     onBackClick = onBackClick,
@@ -171,6 +178,12 @@ fun SystemUpdateScreen(
                             primary = updateItem.actions.primary,
                             onReboot = { onUpdateAction(updateItem.actions.primary) },
                             onLater = onBackClick,
+                        )
+                    } else if (isDownloadInProgress) {
+                        DownloadCancelButton(
+                            primary = updateItem.actions.primary,
+                            secondary = updateItem.actions.secondary,
+                            onAction = onUpdateAction,
                         )
                     } else if (isInstallInProgress || updateItem.progress != null) {
                         UpdateActionButtons(
@@ -213,6 +226,17 @@ fun SystemUpdateScreen(
             if (isWaitingForReboot && updateItem != null) {
                 PendingRebootScreen(
                     item = updateItem,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                )
+                return@Scaffold
+            }
+
+            if (isDownloadInProgress && updateItem != null) {
+                DownloadProgressScreen(
+                    item = updateItem,
+                    changelogState = changelogState,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues),
@@ -705,6 +729,59 @@ private fun ColumnScope.UpdateProgress(progress: ProgressState) {
                     .align(Alignment.CenterHorizontally)
                     .padding(top = 12.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun DownloadCancelButton(
+    primary: UpdateAction,
+    secondary: UpdateAction?,
+    onAction: (UpdateAction) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (primary.type == UpdateActionType.RESUME_DOWNLOAD) {
+            Button(
+                onClick = { onAction(primary) },
+                enabled = primary.enabled,
+                modifier = Modifier
+                    .widthIn(max = ContentMaxWidth)
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(50),
+            ) {
+                Text(primary.type.title(LocalContext.current))
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        if (secondary != null) {
+            Box(
+                modifier = Modifier
+                    .widthIn(max = ContentMaxWidth)
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFFD49BFF), Color(0xFFB98BFF)),
+                        ),
+                    )
+                    .clickable(enabled = secondary.enabled) { onAction(secondary) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Cancel",
+                    color = Color(0xFF24152F),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
         }
     }
 }
