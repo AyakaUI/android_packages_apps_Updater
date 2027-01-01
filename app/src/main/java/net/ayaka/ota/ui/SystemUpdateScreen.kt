@@ -17,18 +17,11 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -154,7 +147,7 @@ fun SystemUpdateScreen(
     AyakaUiTheme {
         Scaffold(
             modifier = modifier.fillMaxSize(),
-            containerColor = if (isUpToDateHome || isDownloadInProgress) Color(0xFF160F22) else MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 SystemUpdateTopBar(
                     onBackClick = onBackClick,
@@ -768,17 +761,13 @@ private fun DownloadCancelButton(
                     .fillMaxWidth()
                     .height(64.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color(0xFFD49BFF), Color(0xFFB98BFF)),
-                        ),
-                    )
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
                     .clickable(enabled = secondary.enabled) { onAction(secondary) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "Cancel",
-                    color = Color(0xFF24152F),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Medium,
                 )
@@ -969,18 +958,13 @@ private fun CheckForUpdateButton(
                 .widthIn(max = ContentMaxWidth)
                 .fillMaxWidth()
                 .height(ButtonHeight)
-                .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(Color(0xFFC98CFF), Color(0xFFDAB4FF)),
-                    ),
-                    shape = RoundedCornerShape(ButtonHeight / 2),
-                ),
+                .clip(RoundedCornerShape(ButtonHeight / 2)),
             shape = RoundedCornerShape(ButtonHeight / 2),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = Color(0xFF32164D),
-                disabledContainerColor = Color(0xFF7A6590),
-                disabledContentColor = Color(0xFF30233C),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         ) {
             Icon(
@@ -1027,90 +1011,79 @@ private fun UpToDateHomeContent(
 
     Column(
         modifier = modifier
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF1B102C),
-                        Color(0xFF191126),
-                        Color(0xFF160F22),
-                    ),
-                ),
-            )
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(
-            painter = painterResource(R.drawable.ayakaui_up_to_date_hero),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(218.dp),
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 28.dp),
+        Spacer(modifier = Modifier.height(52.dp))
+        Surface(
+            modifier = Modifier.size(148.dp),
+            shape = RoundedCornerShape(48.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
         ) {
-            if (hasExpectedTitle) {
-                Text(
-                    text = prefix,
-                    style = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = 34.sp,
-                        lineHeight = 39.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    fontFamily = DisplaySmallEmphasizedFontFamily,
-                    color = Color(0xFFF4EDF9),
-                )
-                Text(
-                    text = "up to date",
-                    style = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = 34.sp,
-                        lineHeight = 39.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    fontFamily = DisplaySmallEmphasizedFontFamily,
-                    color = Color(0xFFD0A0FF),
-                )
-            } else {
-                Text(
-                    text = headline,
-                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
-                    fontFamily = DisplaySmallEmphasizedFontFamily,
-                    color = Color(0xFFF4EDF9),
-                )
-            }
-            Canvas(
-                modifier = Modifier
-                    .padding(top = 8.dp, start = 2.dp)
-                    .size(width = 104.dp, height = 14.dp),
-            ) {
-                val path = Path().apply {
-                    moveTo(0f, size.height * 0.72f)
-                    cubicTo(size.width * 0.18f, -size.height * 0.05f, size.width * 0.18f, size.height * 1.25f, size.width * 0.38f, size.height * 0.58f)
-                    cubicTo(size.width * 0.55f, 0f, size.width * 0.67f, size.height * 0.88f, size.width, size.height * 0.45f)
-                }
-                drawPath(
-                    path = path,
-                    color = Color(0xFFD0A0FF),
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(76.dp),
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(26.dp))
+        Spacer(modifier = Modifier.height(24.dp))
+        if (hasExpectedTitle) {
+            Text(
+                text = prefix,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                fontFamily = DisplaySmallEmphasizedFontFamily,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Text(
+                text = "up to date",
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                fontFamily = DisplaySmallEmphasizedFontFamily,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        } else {
+            Text(
+                text = headline,
+                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+                fontFamily = DisplaySmallEmphasizedFontFamily,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
 
-        Card(
+        Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(top = 22.dp)
+                .width(104.dp)
+                .height(6.dp),
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.primary,
+        ) {}
+
+        Spacer(modifier = Modifier.height(36.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF2A2038)),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
-            Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp)) {
                 UpToDateInfoRow(
                     icon = Icons.Filled.Android,
                     label = stringResource(R.string.header_android_version_label),
@@ -1118,7 +1091,7 @@ private fun UpToDateHomeContent(
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 16.dp),
-                    color = Color(0xFF493A5A),
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
                 UpToDateInfoRow(
                     icon = Icons.Outlined.Security,
@@ -1132,10 +1105,11 @@ private fun UpToDateHomeContent(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
                     .padding(top = 14.dp),
                 shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF2A2038)),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
                 UpToDateInfoRow(
@@ -1146,8 +1120,7 @@ private fun UpToDateHomeContent(
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(32.dp))
     }
 }
 
@@ -1163,24 +1136,28 @@ private fun UpToDateInfoRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            modifier = Modifier.size(48.dp),
-            shape = CircleShape,
-            color = Color(0xFF493064),
+            modifier = Modifier.size(64.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Color(0xFFD5A7FF),
-                    modifier = Modifier.size(26.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(30.dp),
                 )
             }
         }
-        Column(modifier = Modifier.padding(start = 18.dp)) {
+        Column(
+            modifier = Modifier
+                .padding(start = 18.dp)
+                .weight(1f),
+        ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
-                color = Color(0xFFD4C8E1),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = value,
@@ -1188,7 +1165,7 @@ private fun UpToDateInfoRow(
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                 ),
-                color = Color(0xFFF4EDF9),
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
     }

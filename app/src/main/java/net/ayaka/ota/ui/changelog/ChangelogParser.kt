@@ -6,7 +6,7 @@
 package net.ayaka.ota.ui.changelog
 
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
@@ -76,6 +76,24 @@ object ChangelogParser {
         return entries.sortedByDescending { it.dateMillis }
     }
 
+
+    /**
+     * Returns true only when a dated changelog entry matches the build timestamp.
+     * OTA metadata timestamps are seconds since epoch; changelog headings are calendar dates.
+     */
+    fun hasEntryForBuildDate(markdown: String, buildTimestampSeconds: Long): Boolean {
+        if (buildTimestampSeconds <= 0L) return false
+        val buildDate = java.time.Instant.ofEpochSecond(buildTimestampSeconds)
+            .atZone(ZoneOffset.UTC)
+            .toLocalDate()
+        return parse(markdown).any { entry ->
+            entry.dateMillis > 0L &&
+                java.time.Instant.ofEpochMilli(entry.dateMillis)
+                    .atZone(ZoneOffset.UTC)
+                    .toLocalDate() == buildDate
+        }
+    }
+
     private fun parseHeadingDate(heading: String): LocalDate? {
         val normalized = heading.trimStart('#').trim().removeSurroundingBrackets()
         val candidate = datePatterns.firstNotNullOfOrNull { pattern ->
@@ -96,7 +114,7 @@ object ChangelogParser {
         trim().removePrefix("[").removeSuffix("]").trim()
 
     private fun LocalDate.toEntry(body: String): ChangelogEntry = ChangelogEntry(
-        dateMillis = atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+        dateMillis = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
         displayDate = format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault())),
         body = body,
     )

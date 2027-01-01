@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import net.ayaka.ota.R
 import net.ayaka.ota.data.ChangelogState
 import net.ayaka.ota.data.Update
 import net.ayaka.ota.ui.changelog.ChangelogCard
+import net.ayaka.ota.ui.changelog.ChangelogParser
 
 private val HeaderIconSize = 76.dp
 private val SectionSpacing = 24.dp
@@ -41,10 +43,22 @@ fun UpdateAvailableScreen(
 ) {
     val context = LocalContext.current
 
-    // A tela pode ser aberta diretamente com o estado Idle; nesse caso, solicite
-    // o changelog aqui para não deixar apenas o rodapé "Source" visível.
-    LaunchedEffect(changelogState) {
-        if (changelogState is ChangelogState.Idle) {
+    // Online updates use the device changelog feed. For a locally imported OTA,
+    // show changelog only when a dated entry matches that package's build date.
+    val localChangelogMatches = remember(changelogState, update.timestamp) {
+        val loaded = changelogState as? ChangelogState.Loaded
+        loaded != null && ChangelogParser.hasEntryForBuildDate(
+            loaded.markdown,
+            update.timestamp,
+        )
+    }
+    val shouldShowChangelog = update.isAvailableOnline || localChangelogMatches
+
+    LaunchedEffect(changelogState, update.isAvailableOnline, update.timestamp) {
+        val canResolveLocalBuildDate = !update.isAvailableOnline && update.timestamp > 0L
+        if (changelogState is ChangelogState.Idle &&
+            (update.isAvailableOnline || canResolveLocalBuildDate)
+        ) {
             onRetryChangelog()
         }
     }
@@ -91,11 +105,14 @@ fun UpdateAvailableScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        ChangelogCard(
-            changelogState = changelogState,
-            onRetry = onRetryChangelog,
-            onOpenRepository = onOpenRepository,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-        )
+        if (shouldShowChangelog) {
+            ChangelogCard(
+                changelogState = changelogState,
+                onRetry = onRetryChangelog,
+                onOpenRepository = onOpenRepository,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                buildTimestampSeconds = update.timestamp.takeUnless { update.isAvailableOnline },
+            )
+        }
     }
 }

@@ -51,14 +51,28 @@ fun ChangelogCard(
     onRetry: () -> Unit,
     onOpenRepository: () -> Unit,
     modifier: Modifier = Modifier,
+    buildTimestampSeconds: Long? = null,
 ) {
     var expanded by remember { mutableStateOf(true) }
     var olderExpanded by remember { mutableStateOf(false) }
     var latestExpanded by remember { mutableStateOf(false) }
 
-    val entries = when (val state = changelogState) {
+    val parsedEntries = when (val state = changelogState) {
         is ChangelogState.Loaded -> ChangelogParser.parse(state.markdown)
         else -> emptyList()
+    }
+    val entries = if (buildTimestampSeconds != null) {
+        val buildDate = java.time.Instant.ofEpochSecond(buildTimestampSeconds)
+            .atZone(java.time.ZoneOffset.UTC)
+            .toLocalDate()
+        parsedEntries.filter { entry ->
+            entry.dateMillis > 0L &&
+                java.time.Instant.ofEpochMilli(entry.dateMillis)
+                    .atZone(java.time.ZoneOffset.UTC)
+                    .toLocalDate() == buildDate
+        }
+    } else {
+        parsedEntries
     }
     val latestEntry = entries.firstOrNull()
     val olderEntries = entries.drop(1)

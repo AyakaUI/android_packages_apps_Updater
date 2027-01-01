@@ -5,8 +5,10 @@
 
 package net.ayaka.ota.ui
 
+import android.os.Build
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -15,33 +17,42 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun AyakaUiTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val fallbackColorScheme = darkColorScheme(
+        primary = Color(0xFFAACBFF),
+        onPrimary = Color(0xFF102F52),
+        primaryContainer = Color(0xFF29496D),
+        onPrimaryContainer = Color(0xFFD7E6FF),
+        secondary = Color(0xFFB8C8DC),
+        onSecondary = Color(0xFF243447),
+        secondaryContainer = Color(0xFF394B60),
+        onSecondaryContainer = Color(0xFFDCE6F3),
+        background = Color(0xFF0B1018),
+        onBackground = Color(0xFFE2E8F0),
+        surface = Color(0xFF101722),
+        onSurface = Color(0xFFE2E8F0),
+        surfaceVariant = Color(0xFF263241),
+        onSurfaceVariant = Color(0xFFB8C4D3),
+        surfaceContainerLowest = Color(0xFF080D14),
+        surfaceContainerLow = Color(0xFF141D29),
+        surfaceContainer = Color(0xFF192331),
+        surfaceContainerHigh = Color(0xFF202D3D),
+        surfaceContainerHighest = Color(0xFF2A394B),
+        outline = Color(0xFF8292A5),
+        outlineVariant = Color(0xFF3F4D5E),
+    )
+    val colorScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        dynamicDarkColorScheme(context)
+    } else {
+        fallbackColorScheme
+    }
+
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Color(0xFFD0A6FF),
-            onPrimary = Color(0xFF27113D),
-            primaryContainer = Color(0xFF50366F),
-            onPrimaryContainer = Color(0xFFF0DFFF),
-            secondary = Color(0xFFCBB8E8),
-            onSecondary = Color(0xFF302442),
-            secondaryContainer = Color(0xFF443653),
-            onSecondaryContainer = Color(0xFFEADDFB),
-            background = Color(0xFF0D0B12),
-            onBackground = Color(0xFFEAE4F0),
-            surface = Color(0xFF121018),
-            onSurface = Color(0xFFEAE4F0),
-            surfaceVariant = Color(0xFF292432),
-            onSurfaceVariant = Color(0xFFC9BDD5),
-            surfaceContainerLowest = Color(0xFF0A080F),
-            surfaceContainerLow = Color(0xFF17141E),
-            surfaceContainer = Color(0xFF1B1723),
-            surfaceContainerHigh = Color(0xFF24202D),
-            surfaceContainerHighest = Color(0xFF302A3A),
-            outline = Color(0xFF8E829B),
-            outlineVariant = Color(0xFF494151),
-        ),
+        colorScheme = colorScheme,
         typography = Typography(
             displayLarge = TextStyle(fontSize = 57.sp),
             displayMedium = TextStyle(fontSize = 45.sp),

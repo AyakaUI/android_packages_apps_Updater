@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,11 +39,6 @@ import net.ayaka.ota.R
 import net.ayaka.ota.data.ChangelogState
 import net.ayaka.ota.updates.state.ProgressState
 import net.ayaka.ota.updates.state.UpdateItemState
-
-private val DownloadBackground = Color(0xFF160F22)
-private val DownloadAccent = Color(0xFFC78BFF)
-private val DownloadMuted = Color(0xFFD0C3DC)
-private val DownloadCard = Color(0xFF261B32)
 
 @Composable
 fun DownloadProgressScreen(
@@ -60,7 +54,7 @@ fun DownloadProgressScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(DownloadBackground)
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp),
     ) {
@@ -78,13 +72,13 @@ fun DownloadProgressScreen(
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = "AyakaUI",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = "Updater",
-                    color = DownloadAccent,
+                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium,
                 )
@@ -94,7 +88,7 @@ fun DownloadProgressScreen(
         Spacer(Modifier.height(34.dp))
         Text(
             text = "Downloading update…",
-            color = Color(0xFFF7F0FF),
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.headlineLarge.copy(
                 fontSize = 30.sp,
                 lineHeight = 36.sp,
@@ -104,14 +98,14 @@ fun DownloadProgressScreen(
         Spacer(Modifier.height(6.dp))
         Text(
             text = "Keep the app open until the download is complete.",
-            color = DownloadMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
         )
 
         Spacer(Modifier.height(30.dp))
         Text(
             text = if (item.progress is ProgressState.Determinate) "$percent%" else "Downloading…",
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.SemiBold,
         )
@@ -122,8 +116,8 @@ fun DownloadProgressScreen(
                 .fillMaxWidth()
                 .height(9.dp)
                 .clip(RoundedCornerShape(50)),
-            color = DownloadAccent,
-            trackColor = Color(0xFF49365F),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             strokeCap = StrokeCap.Round,
         )
         Spacer(Modifier.height(10.dp))
@@ -134,7 +128,7 @@ fun DownloadProgressScreen(
         if (progressDetails.isNotBlank()) {
             Text(
                 text = progressDetails,
-                color = DownloadMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
@@ -142,7 +136,7 @@ fun DownloadProgressScreen(
         Spacer(Modifier.height(28.dp))
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = DownloadCard,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(26.dp),
             tonalElevation = 0.dp,
         ) {
@@ -152,44 +146,44 @@ fun DownloadProgressScreen(
             ) {
                 Text(
                     text = item.buildVersion,
-                    color = Color(0xFFF7F0FF),
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = item.buildDate,
-                    color = DownloadMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(Color(0xFF59466D)),
+                        .background(MaterialTheme.colorScheme.outlineVariant),
                 )
                 Text(
                     text = latestChangelog?.let { "What’s new · ${it.displayDate}" }
                         ?: "What’s new in this build",
-                    color = DownloadAccent,
+                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
                 when (changelogState) {
                     ChangelogState.Idle, ChangelogState.Loading -> Text(
                         text = stringResource(R.string.changelog_loading),
-                        color = DownloadMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     ChangelogState.Error -> Text(
                         text = stringResource(R.string.changelog_error),
-                        color = DownloadMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     is ChangelogState.Loaded -> {
                         if (latestChangelog?.body.isNullOrBlank()) {
                             Text(
                                 text = "No changelog available for this build date.",
-                                color = DownloadMuted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         } else {
